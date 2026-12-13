@@ -5,7 +5,7 @@ import {spawnSync} from 'node:child_process';
 import test from 'node:test';
 import {readJournal} from '../scripts/ledger.mjs';
 import {currentTurn, prepareTurn, startTurn} from '../scripts/turns.mjs';
-import {fixture, project} from './helpers.mjs';
+import {fixture, memoryCli, project} from './helpers.mjs';
 
 const session = '11111111-1111-4111-8111-111111111111';
 const privateMarker = 'synthetic-private-grok-marker';
@@ -82,7 +82,7 @@ test('PreCompact does not create a turn when none exists', (t) => {
 
 test('other Grok events do not write', (t) => {
   const f = fixture(t);
-  for (const hookEventName of ['stop', 'Stop', 'PreCompact', 'PostCompact', 'UserPromptSubmit']) {
+  for (const hookEventName of ['Stop', 'PreCompact', 'PostCompact', 'UserPromptSubmit']) {
     const result = grokHook(f, payload({hookEventName}));
     assert.equal(result.status, 1, hookEventName);
     assert.equal(result.stdout, '');
@@ -145,4 +145,96 @@ test('user_prompt_submit fails closed without a bound session id', (t) => {
   assert.equal(badId.stdout, '');
   assert.doesNotMatch(badId.stdout + badId.stderr, new RegExp(privateMarker));
   assert.equal(fs.existsSync(path.join(f.ledger, 'Turns')), false);
+});
+
+function backdate(f, id, started) {
+  const file = path.join(f.ledger, 'Turns', id, 'current.json');
+  const state = JSON.parse(fs.readFileSync(file, 'utf8'));
+  state.started_at = started;
+  fs.writeFileSync(file, `${JSON.stringify(state, null, 2)}\n`);
+}
+
+test('stop closes an empty turn and does not close it twice', (t) => {
+  const f = fixture(t);
+  const started = startTurn(f, session);
+  const saved = grokHook(f, payload({hookEventName: 'stop'}));
+  assert.equal(saved.status, 0, saved.stderr);
+  assert.equal(saved.stdout, '');
+  assert.equal(saved.stderr, '');
+  assert.doesNotMatch(saved.stdout + saved.stderr, /repair|prepare|additionalContext|decision|user_message/);
+  assert.doesNotMatch(saved.stdout + saved.stderr, new RegExp(privateMarker));
+  const state = currentTurn(f, session);
+  assert.equal(state.turn_id, started.turn_id);
+  assert.equal(state.status, 'saved');
+  assert.equal(state.repair_requested, false);
+  assert.ok(state.last_checkpoint_at);
+  const journal = readJournal(f.ledger);
+  assert.equal(journal.length, 1);
+  assert.deepEqual(journal[0].payload.events, []);
+  const again = grokHook(f, payload({hookEventName: 'stop'}));
+  assert.equal(again.status, 0, again.stderr);
+  assert.equal(readJournal(f.ledger).length, 1);
+  const next = startTurn(f, session);
+  assert.equal(next.previous_gaps, state.previous_gaps);
+});
+
+test('stop does not create a turn when none exists', (t) => {
+  const f = fixture(t);
+  const result = grokHook(f, payload({hookEventName: 'stop'}));
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, '');
+  assert.equal(currentTurn(f, session), null);
+  assert.equal(readJournal(f.ledger).length, 0);
+});
+
+test('stop keeps a note and does not add an empty envelope', (t) => {
+  const f = fixture(t);
+  startTurn(f, session);
+  const noted = memoryCli(f, 'note', ['--summary', 'Ship the card', '--kind', 'decision']);
+  assert.equal(noted.status, 0, noted.stderr);
+  const saved = grokHook(f, payload({hookEventName: 'stop'}));
+  assert.equal(saved.status, 0, saved.stderr);
+  assert.equal(currentTurn(f, session).status, 'saved');
+  const journal = readJournal(f.ledger);
+  assert.equal(journal.length, 1);
+  assert.equal(journal[0].payload.events.length, 1);
+  assert.equal(journal[0].payload.events[0].summary, 'Ship the card');
+  assert.equal(journal[0].payload.events[0].kind, 'decision');
+});
+
+test('note refuses zero or two recent turns and ignores an old one', (t) => {
+  const f = fixture(t);
+  const old = '22222222-2222-4222-8222-222222222222';
+  startTurn(f, old);
+  backdate(f, old, new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString());
+  const none = memoryCli(f, 'note', ['--summary', 'too late']);
+  assert.equal(none.status, 1);
+  assert.match(none.stderr, /note found 0 pending turns/);
+  assert.equal(readJournal(f.ledger).length, 0);
+  startTurn(f, session);
+  const other = '33333333-3333-4333-8333-333333333333';
+  startTurn(f, other);
+  const both = memoryCli(f, 'note', ['--summary', 'which turn']);
+  assert.equal(both.status, 1);
+  assert.match(both.stderr, /note found 2 pending turns/);
+  assert.equal(readJournal(f.ledger).length, 0);
+});
+
+test('note rejects a secret-shaped summary', (t) => {
+  const f = fixture(t);
+  startTurn(f, session);
+  const denied = memoryCli(f, 'note', ['--summary', 'password=abcd']);
+  assert.equal(denied.status, 1);
+  assert.equal(readJournal(f.ledger).length, 0);
+});
+
+test('stop_failure leaves the turn interrupted', (t) => {
+  const f = fixture(t);
+  const started = startTurn(f, session);
+  const stopped = grokHook(f, payload({hookEventName: 'stop_failure'}));
+  assert.equal(stopped.status, 0, stopped.stderr);
+  assert.equal(stopped.stdout, '');
+  assert.equal(currentTurn(f, session).turn_id, started.turn_id);
+  assert.equal(currentTurn(f, session).status, 'interrupted');
+  assert.equal(readJournal(f.ledger).length, 0);
 });

@@ -17,7 +17,7 @@ This runbook grants no installation permission. Never read secret files or migra
 - Claude Code workspace: `<container>/.claude/skills/the-maestro`; user: `~/.claude/skills/the-maestro`. Use an approved symlink to the complete repo or copy the bundle, excluding `.git` and prohibited files. Preserve relative links; do not flatten child skills.
 - For existing installations, keep explicit `--settings` paths until migration is approved. Update installed skill links to match the skill name only with approval; check for legacy-name collisions first. Repository naming changes do not migrate registrations or storage.
 - Check current target-harness skill documentation and discovery/symlink support. Keep frontmatter unchanged. This is not a packaged plugin; child skills are explicitly read, not independent slash commands.
-- Outside Claude Code, use the harness's supported skill registration and agent/model preferences. Do not copy Claude hooks, agent type names or terminal assumptions as if they were portable. Manual memory commands remain available. The optional Cursor and Grok Code sections below start a turn on prompt submit and flush it before compaction. Do not invent a hook for a harness that is not documented.
+- Outside Claude Code, use the harness's supported skill registration and agent/model preferences. Do not copy Claude hooks, agent type names or terminal assumptions as if they were portable. Manual memory commands remain available. The optional Cursor section below starts a turn on prompt submit and flushes it before compaction. The Grok section also closes an empty turn on `Stop`. Do not invent a hook for a harness that is not documented.
 
 ## 3. Optional Claude Code hooks
 
@@ -99,20 +99,34 @@ After explicit approval, merge only `beforeSubmitPrompt` and `preCompact` into t
 
 A manual run proves the command, not live delivery.
 
-## Optional Grok Code prompt and preCompact
+## Optional Grok prompt, stop, and preCompact
 
-These two events are for the Grok Code terminal. They are not Claude hooks and not Cursor hooks. Verify [the current hook documentation](https://docs.x.ai/build/features/hooks) before registering.
+These events are for the Grok Code terminal. They are not Claude hooks and not Cursor hooks. Verify [the current hook documentation](https://docs.grok.com/build/features/hooks) before registering.
 
 Grok Code loads `~/.grok/hooks/*.json` and `<repo>/.grok/hooks/*.json`. A project file does not run until that repo is trusted with `/hooks-trust` or `--trust`. Maestro's own settings do not register this hook. This bundle does not write a live `~/.grok` file or a project `.grok` file.
 
-After explicit approval, merge only `UserPromptSubmit` and `PreCompact` into the chosen hooks file. Preserve unrelated hooks. Do not add other events.
+After explicit approval, merge `UserPromptSubmit`, `Stop`, `StopFailure`, and `PreCompact` into the chosen hooks file. Preserve unrelated hooks.
 
-The stdin field `hookEventName` is `user_prompt_submit` for a prompt and `pre_compact` before compaction. The file keys are `UserPromptSubmit` and `PreCompact`. Both read stdin `sessionId`. They do not fall back to `GROK_SESSION_ID`. Omit `matcher` on `PreCompact` so both `manual` and `auto` compaction flush. A matcher on `UserPromptSubmit` does not apply. The documented default timeout is 5 seconds. The placeholder uses 30 so a flush is not killed early. Replace each `/absolute/...` path. Do not execute the placeholders. Quote paths as shown.
+The stdin field `hookEventName` is `user_prompt_submit`, `stop`, `stop_failure`, or `pre_compact`. The file keys stay PascalCase. Both fields read stdin `sessionId`. They do not fall back to `GROK_SESSION_ID`. The local hook guide is the source for that spelling: `hookEventName` is snake_case. Omit `matcher` on `PreCompact` so both `manual` and `auto` compaction flush. A matcher on `UserPromptSubmit` does not apply. The placeholder uses a 30 second timeout. Replace each `/absolute/...` path. Do not execute the placeholders. Quote paths as shown.
 
 ```json
 {
   "hooks": {
     "UserPromptSubmit": [{
+      "hooks": [{
+        "type": "command",
+        "command": "\"/absolute/node\" \"/absolute/bundle/scripts/grok-hook.mjs\" --settings \"/absolute/settings.json\"",
+        "timeout": 30
+      }]
+    }],
+    "Stop": [{
+      "hooks": [{
+        "type": "command",
+        "command": "\"/absolute/node\" \"/absolute/bundle/scripts/grok-hook.mjs\" --settings \"/absolute/settings.json\"",
+        "timeout": 30
+      }]
+    }],
+    "StopFailure": [{
       "hooks": [{
         "type": "command",
         "command": "\"/absolute/node\" \"/absolute/bundle/scripts/grok-hook.mjs\" --settings \"/absolute/settings.json\"",
@@ -130,7 +144,7 @@ The stdin field `hookEventName` is `user_prompt_submit` for a prompt and `pre_co
 }
 ```
 
-`UserPromptSubmit` is not a blocking event. The script starts the turn and exits 0. It prints nothing, because Grok ignores stdout on this event. `PreCompact` flushes that same turn and also prints nothing. A non-zero exit is recorded and does not stop the prompt or compaction. A manual run proves the command, not live delivery.
+`UserPromptSubmit` starts the turn and exits 0. It prints nothing. Grok does not add that stdout to the model context. `PreCompact` flushes a checkpoint the turn already prepared. It does not invent one. `Stop` flushes a prepared checkpoint. When the turn prepared nothing, `Stop` writes one empty envelope and marks the turn saved. An empty envelope has no event, so it is a turn close, not a recorded decision. `StopFailure` marks the turn interrupted and does not write that envelope. A real outcome uses `memory.mjs note` with `--summary` and an optional `--kind`. The CLI binds the one pending turn from the last two hours. Stdout stays empty on success. Stderr is for a failed write. A manual run proves the command, not live delivery.
 
 ## 4. Optional Claude Code status line
 

@@ -48,7 +48,7 @@ Only the approved [session event loop](./reference/events.md) may monitor a sele
 
 On a session event, read its local details, check ownership and relevance, and acknowledge before follow-up. Delivery is neither completion nor a memory receipt. Follow the [handling contract](./reference/events.md#trusted-handling-contract).
 
-Before each pick, re-read Podium priorities. Check ticket and pull-request liveness, dependencies, gates, permissions, and ownership. After verified completion, advance only inside an authorized queue. Stop when exhausted, blocked, over budget, or out of scope. Rank is not permission.
+Before each pick, re-read Podium priorities when `Podium/README.md` exists. Check ticket and pull-request liveness, dependencies, gates, permissions, and ownership. After verified completion, advance only inside an authorized queue. Stop when exhausted, blocked, over budget, or out of scope. Rank is not permission.
 
 After an interruption, follow [Podium recovery](./podium/SKILL.md). Relay verified outcomes, failures, and next actions. Do not duplicate live work.
 
@@ -73,9 +73,7 @@ Read it before the work. Agents do not inherit it. Put the read in the brief. Re
 
 Tickets own intent. Podium owns priorities, streams, status, pull requests, gates, and resume pointers. Ledger owns decisions and checkpoints. Library owns reusable knowledge. Pass bead and page links in briefs.
 
-On a fresh start or after compaction, read slim Podium, validate live ownership, then retrieve only the selected task's topic updates and library context. No second dashboard. No standing learnings.
-
-Before finishing or compacting, follow [the checkpoint contract](./ledger/SKILL.md#end-of-turn-checkpoint). Save a high-value decision immediately. Do not ask the user to request routine memory updates. A requested write is not an acknowledgement. Do not capture raw transcripts or infer success.
+Follow [the coding card](./CODING.md) for when to read or write memory. Envelope rules live in [persistence](./reference/persistence.md). Record a real outcome with `note`. If `Podium/README.md` is missing, skip it.
 
 ## Acceptance criteria
 

@@ -4,7 +4,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {loadSettings, recoverWriterLock, requireValue, scopedPath, withLock, writerLockStatus} from './storage.mjs';
 import {flush, lookup, rebuild, recover, refreshBrief, search} from './ledger.mjs';
-import {currentTurn, finishTurn, prepareTurn, startTurn} from './turns.mjs';
+import {currentTurn, finishTurn, noteTurn, prepareTurn, startTurn} from './turns.mjs';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const args = process.argv.slice(2);
@@ -94,7 +94,7 @@ try {
     local = args[settingsPosition + 1];
     args.splice(settingsPosition, 2);
   }
-  requireValue(['prepare', 'flush', 'hook', 'current', 'search', 'lookup', 'recover', 'brief', 'rebuild', 'lock-status', 'unlock'].includes(command), 'Commands: prepare, flush, hook, current, search, lookup, recover, brief, rebuild, lock-status, unlock');
+  requireValue(['prepare', 'flush', 'hook', 'current', 'search', 'lookup', 'recover', 'brief', 'rebuild', 'lock-status', 'unlock', 'note'].includes(command), 'Commands: prepare, flush, hook, current, search, lookup, recover, brief, rebuild, lock-status, unlock, note');
   const context = loadSettings(path.join(root, 'settings.json'), local);
   let result;
   if (command === 'lock-status' || command === 'unlock') {
@@ -118,6 +118,16 @@ try {
   } else if (command === 'flush') {
     requireValue(args.length === 1, 'flush requires a session ID');
     result = flush(context, args[0]);
+  } else if (command === 'note') {
+    const summaryAt = args.indexOf('--summary');
+    const kindAt = args.indexOf('--kind');
+    requireValue(summaryAt !== -1 && typeof args[summaryAt + 1] === 'string' && !args[summaryAt + 1].startsWith('--'), 'note requires --summary');
+    const summary = args[summaryAt + 1];
+    const kind = kindAt === -1 ? 'checkpoint' : args[kindAt + 1];
+    requireValue(kindAt === -1 || (typeof kind === 'string' && !kind.startsWith('--')), 'note requires a --kind value');
+    const consumed = new Set([summaryAt, summaryAt + 1, ...(kindAt === -1 ? [] : [kindAt, kindAt + 1])]);
+    requireValue(args.every((_, index) => consumed.has(index)), 'note accepts --summary and --kind');
+    result = noteTurn(context, {summary, kind});
   } else if (command === 'search') {
     requireValue(args.length === 1, 'search requires one phrase');
     result = search(context, args[0]);

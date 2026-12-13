@@ -4,7 +4,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {identifier} from './schema.mjs';
 import {loadSettings, requireValue} from './storage.mjs';
-import {finishTurn, startTurn} from './turns.mjs';
+import {finishTurn, prepareTurn, startTurn} from './turns.mjs';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const args = process.argv.slice(2);
@@ -36,7 +36,8 @@ function main() {
     startTurn(loadSettings(path.join(root, 'settings.json'), local), input.sessionId);
     return;
   }
-  if (input?.hookEventName !== 'pre_compact') {
+  const hookName = {pre_compact: 'PreCompact', stop: 'Stop', stop_failure: 'StopFailure'}[input?.hookEventName];
+  if (!hookName) {
     console.error('Unsupported hook event');
     process.exitCode = 1;
     return;
@@ -47,11 +48,25 @@ function main() {
     return;
   }
   const context = loadSettings(path.join(root, 'settings.json'), local);
-  const {state, result, failure} = finishTurn(context, {
-    hook_event_name: 'PreCompact',
+  const turn = {
+    hook_event_name: hookName,
     session_id: input.sessionId,
-  });
+    stop_hook_active: hookName === 'Stop',
+  };
+  let outcome = finishTurn(context, turn);
+  if (hookName === 'Stop' && outcome.state?.status === 'missing' && !outcome.failure) {
+    prepareTurn(context, {
+      session_id: input.sessionId,
+      turn_id: outcome.state.turn_id,
+      topics: [],
+      events: [],
+      pages: [],
+    });
+    outcome = finishTurn(context, turn);
+  }
+  const {state, result, failure} = outcome;
   const incomplete = result?.checkpoints.some((item) => item.errors.length) ?? false;
+  if (hookName === 'StopFailure' && state?.status === 'interrupted' && !failure && !incomplete) return;
   if (!(failure || incomplete || !state || state.status !== 'saved')) return;
   console.error(failure ? `Memory flush failed: ${failure}` : unsaved);
   process.exitCode = 1;

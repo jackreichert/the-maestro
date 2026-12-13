@@ -1,7 +1,10 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import {flush, prepare} from './ledger.mjs';
 import {identifier} from './schema.mjs';
 import {ensureDirectory, keys, readJson, requireValue, scopedPath, withLock, writeJson} from './storage.mjs';
+
+const noteWindowMs = 2 * 60 * 60 * 1000;
 
 const states = ['pending', 'saved', 'missing', 'write-failed', 'interrupted'];
 
@@ -107,6 +110,36 @@ export function finishTurn(context, input) {
     saveTurn(context, state);
     return {state, result, failure, block, receipts};
   });
+}
+
+export function recentPendingTurns(context, now = Date.now()) {
+  const directory = scopedPath(context.ledger, 'Turns');
+  if (!fs.existsSync(directory)) return [];
+  const found = [];
+  for (const name of fs.readdirSync(directory)) {
+    if (!identifier(name)) continue;
+    const state = currentTurn(context, name);
+    if (!state || state.status !== 'pending') continue;
+    const started = Date.parse(state.started_at);
+    if (!Number.isFinite(started) || started > now || now - started > noteWindowMs) continue;
+    found.push(state);
+  }
+  return found;
+}
+
+export function noteTurn(context, {summary, kind = 'checkpoint'}) {
+  requireValue(typeof summary === 'string' && summary.length > 0 && summary.trim() === summary && !summary.includes('\n'),
+    'note summary must be one non-empty line');
+  const candidates = recentPendingTurns(context);
+  requireValue(candidates.length === 1, `note found ${candidates.length} pending turns in the last two hours`);
+  const state = candidates[0];
+  prepareTurn(context, {
+    session_id: state.session_id,
+    turn_id: state.turn_id,
+    topics: [{id: 'grok-notes', name: 'Grok notes', aliases: [], repos: [], references: []}],
+    events: [{topic_id: 'grok-notes', kind, summary, sources: ['grok-note']}],
+  });
+  return flush(context, state.session_id);
 }
 
 export function memoryHealth(context, session) {
