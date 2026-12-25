@@ -144,7 +144,7 @@ The stdin field `hookEventName` is `user_prompt_submit`, `stop`, `stop_failure`,
 }
 ```
 
-`UserPromptSubmit` starts the turn and exits 0. It prints nothing. Grok does not add that stdout to the model context. `PreCompact` flushes a checkpoint the turn already prepared. It does not invent one. `Stop` flushes a prepared checkpoint. When the turn prepared nothing, `Stop` writes one empty envelope and marks the turn saved. An empty envelope has no event, so it is a turn close, not a recorded decision. `StopFailure` marks the turn interrupted and does not write that envelope. A real outcome uses `memory.mjs note` with `--summary` and an optional `--kind`. The CLI binds the one pending turn from the last two hours. Stdout stays empty on success. Stderr is for a failed write. A manual run proves the command, not live delivery.
+`UserPromptSubmit` starts the turn and exits 0. It prints nothing. Grok does not add that stdout to the model context. `PreCompact` flushes a checkpoint the turn already prepared. It does not invent one, and an empty compaction exits 0 and leaves the turn pending. `Stop` flushes a prepared checkpoint. A stop with no tracked turn exits 0. When the turn prepared nothing, `Stop` writes one empty envelope and marks the turn saved. An empty envelope has no event, so it is a turn close, not a recorded decision. `StopFailure` marks the turn interrupted and does not write that envelope. A real outcome uses `memory.mjs note` with `--summary` and an optional `--kind`. The CLI binds the one pending turn from the last two hours. Stdout stays empty on success. Stderr is for a failed write. A manual run proves the command, not live delivery.
 
 ## 4. Optional Claude Code status line
 

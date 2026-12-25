@@ -4,7 +4,8 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {identifier} from './schema.mjs';
 import {loadSettings, requireValue} from './storage.mjs';
-import {finishTurn, prepareTurn, startTurn} from './turns.mjs';
+import {flush} from './ledger.mjs';
+import {currentTurn, finishTurn, prepareTurn, startTurn} from './turns.mjs';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const args = process.argv.slice(2);
@@ -48,6 +49,10 @@ function main() {
     return;
   }
   const context = loadSettings(path.join(root, 'settings.json'), local);
+  if (hookName === 'PreCompact') {
+    compact(context, input.sessionId);
+    return;
+  }
   const turn = {
     hook_event_name: hookName,
     session_id: input.sessionId,
@@ -67,9 +72,34 @@ function main() {
   const {state, result, failure} = outcome;
   const incomplete = result?.checkpoints.some((item) => item.errors.length) ?? false;
   if (hookName === 'StopFailure' && state?.status === 'interrupted' && !failure && !incomplete) return;
+  if (hookName === 'Stop' && !state && !failure && !incomplete) return;
   if (!(failure || incomplete || !state || state.status !== 'saved')) return;
   console.error(failure ? `Memory flush failed: ${failure}` : unsaved);
   process.exitCode = 1;
+}
+
+function compact(context, sessionId) {
+  let result;
+  try {
+    result = flush(context, sessionId);
+  } catch (error) {
+    console.error(`Memory flush failed: ${error.code ?? error.message}`);
+    process.exitCode = 1;
+    return;
+  }
+  const checkpoints = result?.checkpoints ?? [];
+  if (checkpoints.some((item) => item.errors.length)) {
+    finishTurn(context, {hook_event_name: 'PreCompact', session_id: sessionId});
+    console.error(unsaved);
+    process.exitCode = 1;
+    return;
+  }
+  const state = currentTurn(context, sessionId);
+  const mine = state ? checkpoints.filter((item) => item.turn_id === state.turn_id) : [];
+  const saved = mine.length > 0 && mine.every((item) => item.ledger === 'applied' && item.index === 'applied'
+    && ['applied', 'not-needed', 'superseded'].includes(item.podium)
+    && ['applied', 'not-needed', 'superseded'].includes(item.library));
+  if (saved) finishTurn(context, {hook_event_name: 'PreCompact', session_id: sessionId});
 }
 
 try {

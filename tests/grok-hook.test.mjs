@@ -55,27 +55,28 @@ test('PreCompact flushes the current turn and does not start another', (t) => {
   assert.equal(readJournal(f.ledger).length, 1);
 });
 
-test('PreCompact failure writes nothing to stdout and does not ask for repair', (t) => {
+test('PreCompact with nothing prepared leaves the turn pending', (t) => {
   const f = fixture(t);
   const started = startTurn(f, session);
-  const missing = grokHook(f, payload());
-  assert.equal(missing.status, 1);
-  assert.equal(missing.stdout, '');
-  assert.match(missing.stderr, /Memory flush did not save this turn/);
-  assert.doesNotMatch(missing.stdout + missing.stderr, /repair|prepare|additionalContext|followup_message|decision|user_message/);
-  assert.doesNotMatch(missing.stdout + missing.stderr, new RegExp(privateMarker));
+  const pending = grokHook(f, payload());
+  assert.equal(pending.status, 0, pending.stderr);
+  assert.equal(pending.stdout, '');
+  assert.equal(pending.stderr, '');
+  assert.doesNotMatch(pending.stdout + pending.stderr, /repair|prepare|additionalContext|followup_message|decision|user_message/);
+  assert.doesNotMatch(pending.stdout + pending.stderr, new RegExp(privateMarker));
   const state = currentTurn(f, session);
   assert.equal(state.turn_id, started.turn_id);
   assert.equal(state.repair_requested, false);
-  assert.equal(state.status, 'missing');
+  assert.equal(state.status, 'pending');
   assert.equal(readJournal(f.ledger).length, 0);
 });
 
 test('PreCompact does not create a turn when none exists', (t) => {
   const f = fixture(t);
   const result = grokHook(f, payload());
-  assert.equal(result.status, 1);
+  assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout, '');
+  assert.equal(result.stderr, '');
   assert.equal(currentTurn(f, session), null);
   assert.equal(readJournal(f.ledger).length, 0);
 });
@@ -181,8 +182,9 @@ test('stop closes an empty turn and does not close it twice', (t) => {
 test('stop does not create a turn when none exists', (t) => {
   const f = fixture(t);
   const result = grokHook(f, payload({hookEventName: 'stop'}));
-  assert.equal(result.status, 1);
+  assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout, '');
+  assert.equal(result.stderr, '');
   assert.equal(currentTurn(f, session), null);
   assert.equal(readJournal(f.ledger).length, 0);
 });
