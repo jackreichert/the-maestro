@@ -46,7 +46,10 @@ test('relocated runtime uses a fresh home config without installed hooks or GitH
     hook_event_name: 'Stop', session_id: 'fresh-session',
   });
   assert.equal(stopped.status, 0, stopped.stderr);
-  assert.match(stopped.stdout, /saved; 1 current-turn receipts; 0 incomplete/);
+  assert.equal(stopped.stdout, '');
+  const after = run('memory.mjs', ['current', 'fresh-session']);
+  assert.equal(after.status, 0, after.stderr);
+  assert.equal(JSON.parse(after.stdout).turn.status, 'saved');
 
   const footer = run('statusline.mjs', [], {session_id: 'fresh-session'});
   assert.equal(footer.status, 0, footer.stderr);
