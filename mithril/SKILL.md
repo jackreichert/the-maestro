@@ -8,6 +8,12 @@ disable-model-invocation: true
 
 Guidance, not automated enforcement. Keep core across phases; reread after context loss. Prioritize correctness/safety, repo conventions, clarity, then simplicity.
 
+## Review routing
+
+This core owns everyday coding principles. Reuse it across phases. Apply the project's scope and exceptions. At checkpoints, before commits and at handoff, use the [quick review](./reference/after-coding.md) and check for concrete maintenance costs. Open the detailed smells catalog for a focused smells review. For PRs and branch comparisons use the standalone review and smells guides together, including execution criteria, targeted follow-up and final diff review. Reuse unchanged checks.
+
+Resolve the guides from the host's configured paths or the sibling Mithril checkout (`mithril/skills/review.md` and `mithril/skills/smells.md` beside the Maestro bundle). Keep those catalogs there. If unavailable, disclose the gap and review manually. Never claim an independent check from a self-review.
+
 ## Before editing
 
 - **Brief.** Read acceptance criteria (ACs), invariants, checks; establish missing criteria with planner/user. Surface assumptions; clarify ambiguity that changes the solution, never silently change scope. For non-trivial work, give a short `step -> verification` plan; no separate document is required.
@@ -39,4 +45,4 @@ Guidance, not automated enforcement. Keep core across phases; reread after conte
 - Start narrow; combine related selectors. Broaden for repo policy, affected behavior or evidence, not each reviewer/fix. Reuse results only for unchanged code, dependencies, configuration and relevant environment; rerun affected checks after changes.
 - Disclose missing tests and ask whether to add them. Report failures/unrun checks; never claim an unrun check passed. Continue past unrelated failures unless blocking, unsafe or invalidating checks; ask whether incidental breakage needs a todo rather than silently fixing/ignoring it.
 - Keep tested files stable; concurrent edits need an authorized isolated checkout/worktree. Isolate shared databases, ports, containers and other external state or sequence conflicting runs. Bind results to the tested snapshot, including dirty changes, not completion-time HEAD.
-- Follow [Maestro's long-check workflow](../SKILL.md#long-checks-and-handoffs); required validation still gates completion/publication.
+- Follow [Maestro's long-check workflow](../SKILL.md#long-checks); required validation still gates completion/publication.

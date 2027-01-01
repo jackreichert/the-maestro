@@ -19,10 +19,10 @@ Treat a new message as "continue, and also do this" unless the user pauses, stop
 
 ## Dispatch
 
-1. **Choose.** Before the main thread does anything, run a complexity audit. Use the [delegation tree](./reference/delegation.md). The main thread keeps orchestration, judgment, and short answers. Hand off implementation, search, and long checks. No timer. Delegate substantial, self-contained work that gains from a separate context, independent judgment, or parallel progress, even if the parent could do it. Keep small tasks, continuous traces, tightly coupled edits, and unresolved user decisions in-thread. Reassess when scope changes. This choice needs neither user approval nor an agent every time.
+1. **Choose.** Before the main thread does anything, run a complexity audit. Use the [delegation tree](./reference/delegation.md). The main thread keeps orchestration, judgment, and short answers. Hand off implementation, search, and long checks. No timer. Delegate substantial, self-contained work that gains from a separate context, independent judgment, or parallel progress, even if the parent could do it. Keep small tasks, continuous traces, tightly coupled edits, and unresolved user decisions in-thread. Reassess when scope changes. Delegate only within the host's permissions and available capacity. The tree never grants authority.
 2. **Recover and research.** Follow Memory. Search the library before code. For a substantial prior-art search across a repo, shared packages, or siblings, use a read-only scout. Return candidates, sources, contracts, differences, and search scope. "Not found" is not proof of absence. Keep a continuous trace in-thread.
 3. **Plan.** Follow Craft. Set acceptance criteria, prior art, affected flow, risks, and verifiable pull-request slices. Use the user's configured models and agents. Save deeper planning for multi-system work, significant dependencies, design trade-offs, or hard-to-split work.
-4. **Implement.** A configured fast agent does bounded research, routine implementation, and test triage. A configured deep agent does difficult debugging, architecture, and high-risk review. Follow the user's model preferences. Escalate unexpected complexity with findings. Work in-thread if no suitable agent is available. Brief as below.
+4. **Implement.** Match work to available capabilities using the delegation tree. Follow the user's model preferences. Escalate unexpected complexity with findings. Work in-thread if no suitable agent is available. Brief as below.
 5. **Prevent conflicts.** Parallelize independent tasks only. One writer per checkout. Use separate worktrees, or sequence edits.
 6. **Stay non-blocking.** Run long tests and builds in the background. Agents investigate, implement, or review. They do not wait. Use completion notifications. Do not poll or start a duplicate run. Continue other authorized independent work. If background execution is unavailable, say so and run the checks.
 
@@ -36,7 +36,7 @@ Do not overlap agents or repeat their work in the parent. Reuse an agent only fo
 
 ### Long checks
 
-Follow [validation discipline](./mithril/SKILL.md#verification-discipline). Confirm the process started, and [checkpoint the run](./ledger/SKILL.md#end-of-turn-checkpoint), before waiting or handing off. If no independent work remains, report the pending gate and yield. A checkpoint is not a test pass.
+Follow [validation discipline](./mithril/SKILL.md#verification-discipline). Confirm the process started, and [checkpoint the run](./ledger/SKILL.md#end-of-turn-checkpoint), before waiting or handing off. If no independent work remains, use the host's wait or completion mechanism. Yield only when the host guarantees continuation. A checkpoint is not a test pass.
 
 On notification, read the result once, save the outcome, and resume dependent work. Missing output or a lost process is unverified. Investigate before retry. Elapsed time is not a stall. Do not stop another task's process.
 
@@ -54,7 +54,7 @@ After an interruption, follow [Podium recovery](./podium/SKILL.md). Relay verifi
 
 ## When to read a child skill
 
-Read it before the work. Agents do not inherit it. Put the read in the brief. Reread the current phase after context loss.
+Read it before the work. Check what agents inherit before requesting another read. Put the read in the brief. Reread the current phase after context loss.
 
 | Work | Read |
 |---|---|
