@@ -32,7 +32,7 @@ function main() {
   requireValue(args.length === 0, 'cursor-hook accepts JSON on stdin only');
   const input = stdinJson();
   if (input?.hook_event_name === 'beforeSubmitPrompt') {
-    if (identifier(input.conversation_id)) startTurn(loadSettings(path.join(root, 'settings.json'), local), input.conversation_id);
+    if (identifier(input.conversation_id)) startTurn(loadSettings(path.join(root, 'settings.json'), local), input.conversation_id, 'cursor');
     emit({continue: true});
     return;
   }

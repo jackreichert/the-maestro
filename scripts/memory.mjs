@@ -1,3 +1,4 @@
+import {parseArgs} from 'node:util';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -61,7 +62,7 @@ function checkpointInstructions(state, repair = false) {
 
 function hook(input, context) {
   if (input.hook_event_name === 'UserPromptSubmit') {
-    const state = startTurn(context, input.session_id);
+    const state = startTurn(context, input.session_id, 'claude');
     console.log(JSON.stringify({hookSpecificOutput: {
       hookEventName: 'UserPromptSubmit',
       additionalContext: checkpointInstructions(state) +
@@ -119,15 +120,17 @@ try {
     requireValue(args.length === 1, 'flush requires a session ID');
     result = flush(context, args[0]);
   } else if (command === 'note') {
-    const summaryAt = args.indexOf('--summary');
-    const kindAt = args.indexOf('--kind');
-    requireValue(summaryAt !== -1 && typeof args[summaryAt + 1] === 'string' && !args[summaryAt + 1].startsWith('--'), 'note requires --summary');
-    const summary = args[summaryAt + 1];
-    const kind = kindAt === -1 ? 'checkpoint' : args[kindAt + 1];
-    requireValue(kindAt === -1 || (typeof kind === 'string' && !kind.startsWith('--')), 'note requires a --kind value');
-    const consumed = new Set([summaryAt, summaryAt + 1, ...(kindAt === -1 ? [] : [kindAt, kindAt + 1])]);
-    requireValue(args.every((_, index) => consumed.has(index)), 'note accepts --summary and --kind');
-    result = noteTurn(context, {summary, kind});
+    const {values, tokens} = parseArgs({args, options: {
+      summary: {type: 'string'}, kind: {type: 'string'}, harness: {type: 'string'},
+      session: {type: 'string'}, turn: {type: 'string'},
+    }, tokens: true});
+    requireValue(tokens.length === Object.keys(values).length, 'Duplicate or unexpected note option');
+    if (process.env.CODEX_THREAD_ID !== undefined) values.harness ??= 'codex';
+    if (values.harness === 'codex' && process.env.CODEX_THREAD_ID) {
+      requireValue(values.session === undefined || values.session === process.env.CODEX_THREAD_ID, 'Codex thread mismatch');
+      values.session = process.env.CODEX_THREAD_ID;
+    }
+    result = noteTurn(context, values);
   } else if (command === 'search') {
     requireValue(args.length === 1, 'search requires one phrase');
     result = search(context, args[0]);

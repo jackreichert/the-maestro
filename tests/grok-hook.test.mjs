@@ -10,6 +10,10 @@ import {fixture, memoryCli, project} from './helpers.mjs';
 const session = '11111111-1111-4111-8111-111111111111';
 const privateMarker = 'synthetic-private-grok-marker';
 
+function legacyNote(f, args) {
+  return memoryCli(f, 'note', args, undefined, {...process.env, CODEX_THREAD_ID: undefined});
+}
+
 function grokHook(f, stdin, env = {}) {
   return spawnSync(process.execPath, [path.join(project, 'scripts/grok-hook.mjs'), '--settings', f.config], {
     input: typeof stdin === 'string' ? stdin : JSON.stringify(stdin),
@@ -191,8 +195,8 @@ test('stop does not create a turn when none exists', (t) => {
 
 test('stop keeps a note and does not add an empty envelope', (t) => {
   const f = fixture(t);
-  startTurn(f, session);
-  const noted = memoryCli(f, 'note', ['--summary', 'Ship the card', '--kind', 'decision']);
+  startTurn(f, session, 'grok');
+  const noted = legacyNote(f, ['--summary', 'Ship the card', '--kind', 'decision']);
   assert.equal(noted.status, 0, noted.stderr);
   const saved = grokHook(f, payload({hookEventName: 'stop'}));
   assert.equal(saved.status, 0, saved.stderr);
@@ -209,14 +213,14 @@ test('note refuses zero or two recent turns and ignores an old one', (t) => {
   const old = '22222222-2222-4222-8222-222222222222';
   startTurn(f, old);
   backdate(f, old, new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString());
-  const none = memoryCli(f, 'note', ['--summary', 'too late']);
+  const none = legacyNote(f, ['--summary', 'too late']);
   assert.equal(none.status, 1);
   assert.match(none.stderr, /note found 0 pending turns/);
   assert.equal(readJournal(f.ledger).length, 0);
   startTurn(f, session);
   const other = '33333333-3333-4333-8333-333333333333';
   startTurn(f, other);
-  const both = memoryCli(f, 'note', ['--summary', 'which turn']);
+  const both = legacyNote(f, ['--summary', 'which turn']);
   assert.equal(both.status, 1);
   assert.match(both.stderr, /note found 2 pending turns/);
   assert.equal(readJournal(f.ledger).length, 0);
@@ -224,8 +228,8 @@ test('note refuses zero or two recent turns and ignores an old one', (t) => {
 
 test('note rejects a secret-shaped summary', (t) => {
   const f = fixture(t);
-  startTurn(f, session);
-  const denied = memoryCli(f, 'note', ['--summary', 'password=abcd']);
+  startTurn(f, session, 'grok');
+  const denied = legacyNote(f, ['--summary', 'password=abcd']);
   assert.equal(denied.status, 1);
   assert.equal(readJournal(f.ledger).length, 0);
 });
