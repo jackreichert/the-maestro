@@ -2,6 +2,14 @@
 
 Dependency-free Node 24 with built-in `node:sqlite`. [Setup](../SETUP.md) covers registration; [Ledger](../ledger/SKILL.md) defines memory ownership. Commands require existing, separate ledger/vault roots in [local settings](../README.md#settings). Runtime-created subdirectories are private; use owner-controlled roots. No live installation or old-format migration is implied.
 
+## Portable notes
+
+For one outcome run `node "$MAESTRO/scripts/memory.mjs" note --harness HOST --session SESSION --turn TURN --summary "Outcome"` from the configured installation. Set MAESTRO to the bundle path. Replace HOST with `claude`, `cursor`, `grok`, `codex` or `manual`. Optional `--kind` defaults to `checkpoint`. Use the [Codex adapter](./codex.md) for thread binding. Use `current SESSION` to retrieve a tracked turn. Without hooks allocate a stable turn ID once and retain it until all retries finish.
+
+The CLI prepares and flushes a host-specific event. Matching host, session, turn, kind and summary reuse the same checkpoint. Keep pending files for retries. A changed summary creates a new event. Check exit status and matching receipts. Use full envelopes for page patches, relationships and named topics. Notes have deterministic canonical IDs. Ordinary envelopes default to UUIDs.
+
+Only legacy Grok callers may omit all identity options, with one recent pending turn marked by the Grok hook and no Codex thread binding. Prefer explicit IDs. Older unmarked state needs explicit identity. Upgrade the hook and CLI together.
+
 ## Prepare during the turn
 
 Resolve the bundle/script and Node executable to absolute paths. Commands below use illustrative paths; replace them before execution.
@@ -61,7 +69,7 @@ Illustration only: choose unique topic/event IDs for real records and reuse topi
 
 - IDs: 1–128 letters/digits/underscores/hyphens, starting with a letter/digit. Envelope schema/version is `1`. Timestamp is UTC ISO with milliseconds, such as `2026-01-01T00:00:00.000Z`. Unknown fields fail.
 - Topics require `id`, `name`, `aliases`, `repos`, `references`. Omit unchanged topics; an event may reference an already committed topic. Changes to topic metadata are explicit new envelope entries; `topic.json` is their generated projection. Manual metadata edits are preserved and block rebuild until reconciled.
-- Events require `topic_id`, `kind`, `summary`, `sources`; `prepare` adds stable, case-sensitive `short_ref` values such as `Kd8h` (four ASCII letters/digits, collision-checked under the ledger lock). Retain assigned values; UUIDs remain canonical. Optional `details` holds rationale, rejected options, verification, uncertainty, permissions, or continuation evidence. Optional `resolves`, `supersedes`, `replaces` are earlier canonical event-ID arrays in the same topic, never short aliases. Questions resolve only through decisions; conflicting/repeated resolutions are not silently accepted. An identical repeated answer should reuse its existing checkpoint, not append another decision.
+- Events require `topic_id`, `kind`, `summary`, `sources`; `prepare` adds stable, case-sensitive `short_ref` values such as `Kd8h` (four ASCII letters/digits, collision-checked under the ledger lock). Retain assigned values; full event IDs remain canonical. Optional `details` holds rationale, rejected options, verification, uncertainty, permissions, or continuation evidence. Optional `resolves`, `supersedes`, `replaces` are earlier canonical event-ID arrays in the same topic, never short aliases. Questions resolve only through decisions; conflicting/repeated resolutions are not silently accepted. An identical repeated answer should reuse its existing checkpoint, not append another decision.
 - Patches require `surface`, `path`, `expected_sha256`, `changes`. Hash the exact current UTF-8 file bytes with SHA-256; `null` means the file must not exist. Changes are literal `{before, after}` replacements, each with exactly one match. An empty `before` creates a new file only; unchanged/ambiguous patches fail.
 - Allowed Podium pages: `Podium/README.md`, `Podium/Streams/<id>.md`. Library pages: `Projects/<repo>/{Knowledge,Runbooks}/<name>.md`, including nested concept folders; `verified: true` is required. Prepare derived README table/link edits explicitly; no library crawler/index builder is supplied.
 - Removing a question requires page `resolves: ["<question-id>"]` and an earlier or same-envelope resolving decision. Identify **all** landing/overflow lists: guards check full IDs and short references, and receipts remain incomplete if either still appears in any supported Podium list. Exact/quoted/vault answer matching remains the agent's responsibility.
