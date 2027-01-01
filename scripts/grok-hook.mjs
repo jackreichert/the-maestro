@@ -34,7 +34,7 @@ function main() {
       process.exitCode = 1;
       return;
     }
-    startTurn(loadSettings(path.join(root, 'settings.json'), local), input.sessionId);
+    startTurn(loadSettings(path.join(root, 'settings.json'), local), input.sessionId, 'grok');
     return;
   }
   const hookName = {pre_compact: 'PreCompact', stop: 'Stop', stop_failure: 'StopFailure'}[input?.hookEventName];

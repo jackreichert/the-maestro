@@ -20,8 +20,8 @@ export function fixture(t) {
   return {...loadSettings(path.join(project, 'settings.json'), config), temp, config};
 }
 
-export function memoryCli(f, command, args = [], stdin) {
+export function memoryCli(f, command, args = [], stdin, env = process.env) {
   return spawnSync(process.execPath, [cliPath, command, '--settings', f.config, ...args], {
-    input: stdin === undefined ? undefined : JSON.stringify(stdin), encoding: 'utf8',
+    env, input: stdin === undefined ? undefined : JSON.stringify(stdin), encoding: 'utf8',
   });
 }
