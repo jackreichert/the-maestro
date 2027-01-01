@@ -10,6 +10,14 @@ The reusable knowledge component of [Muninn](../README.md#muninn).
 
 Human-readable onboarding and reusable repo memory, not a search log. Newcomers and read-only scouts share an entry point.
 
+## Project records
+
+Use `Projects/<repo>/Knowledge/` in the configured vault. Save new tickets under `Tickets/<id>.md` and plans under `Plans/<workstream>.md`. Keep phase documents in `Plans/<workstream>/`. Use the repository name and stable file-safe slugs. Link the relevant feature, plan and tickets. Preserve external IDs and sources.
+
+Before creating a page, search these folders, archives, existing context links and legacy locations (`Projects/<repo>/Tickets/`, `Plans/`, `Planning/`). Update the canonical page in place. Never migrate or copy a legacy page automatically. Resolve conflicting copies before writing. For paths outside the checkpoint allowlist use an authorized direct edit with a revision check and read-back. Never widen the allowlist to relocate an existing document.
+
+Use [Xenophon](../xenophon/SKILL.md) for ticket lifecycle and [Planning](../planning/SKILL.md) for plan content. Save before handoff. Verify source fidelity, status, links and indexes. A verified draft records a proposal and grants no approval.
+
 ## Organize
 
 One store holds the wiki and the code map. Do not add a second map.
