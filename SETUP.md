@@ -19,6 +19,10 @@ This runbook grants no installation permission. Never read secret files or migra
 - Check current target-harness skill documentation and discovery/symlink support. Keep frontmatter unchanged. This is not a packaged plugin; child skills are explicitly read, not independent slash commands.
 - Outside Claude Code, use the harness's supported skill registration and agent/model preferences. Do not copy Claude hooks, agent type names or terminal assumptions as if they were portable. Manual memory commands remain available. The optional Cursor section below starts a turn on prompt submit and flushes it before compaction. The Grok section also closes an empty turn on `Stop`. Do not invent a hook for a harness that is not documented.
 
+### Codex
+
+Point the active AGENTS.md at the absolute path to [CODING.md](./CODING.md) for session startup. Keep host permissions and local exceptions there. Let the card route tasks to child skills. Use the [Codex adapter](./reference/codex.md) for saves. No hook or separate model configuration is required. With isolated settings, run `node --test tests/adapters.test.mjs` before using live roots. Test a new thread and a retry before relying on continuity.
+
 ## 3. Optional Claude Code hooks
 
 Verify [current hook documentation](https://code.claude.com/docs/en/hooks.md) and installed version first. Do not register a guessed hook for a harness that is not documented here. The Cursor and Grok Code sections below are not copies of these Claude hooks.
@@ -144,7 +148,7 @@ The stdin field `hookEventName` is `user_prompt_submit`, `stop`, `stop_failure`,
 }
 ```
 
-`UserPromptSubmit` starts the turn and exits 0. It prints nothing. Grok does not add that stdout to the model context. `PreCompact` flushes a checkpoint the turn already prepared. It does not invent one, and an empty compaction exits 0 and leaves the turn pending. `Stop` flushes a prepared checkpoint. A stop with no tracked turn exits 0. When the turn prepared nothing, `Stop` writes one empty envelope and marks the turn saved. An empty envelope has no event, so it is a turn close, not a recorded decision. `StopFailure` marks the turn interrupted and does not write that envelope. A real outcome uses `memory.mjs note` with `--summary` and an optional `--kind`. The CLI binds the one pending turn from the last two hours. Stdout stays empty on success. Stderr is for a failed write. A manual run proves the command, not live delivery.
+`UserPromptSubmit` starts the turn and exits 0. It prints nothing. Grok does not add that stdout to the model context. `PreCompact` flushes a checkpoint the turn already prepared. It does not invent one, and an empty compaction exits 0 and leaves the turn pending. `Stop` flushes a prepared checkpoint. A stop with no tracked turn exits 0. When the turn prepared nothing, `Stop` writes one empty envelope and marks the turn saved. An empty envelope has no event, so it is a turn close, not a recorded decision. `StopFailure` marks the turn interrupted and does not write that envelope. A real outcome uses `memory.mjs note` with `--summary` and an optional `--kind`. The short command requires exactly one pending turn from the last two hours, tagged by the Grok hook, with no Codex thread binding. For older untagged turns or multiple sessions, supply [explicit IDs](./reference/persistence.md#portable-notes). The note command prints a receipt. The hook stays silent on success. A manual run proves the command, not live delivery.
 
 ## 4. Optional Claude Code status line
 

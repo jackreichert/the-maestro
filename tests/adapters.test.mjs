@@ -143,3 +143,19 @@ test('concurrent hosts can retry lock contention without cross-writing', async t
   assert.deepEqual(rows.map(row => row.payload.session_id).sort(), hosts);
   for (const {payload} of rows) assert.equal(payload.events[0].summary, payload.session_id);
 });
+
+test('portable startup card stays small and its lazy skill routes resolve after relocation', t => {
+  const f = fixture(t);
+  const card = fs.readFileSync(path.join(project, 'CODING.md'), 'utf8');
+  assert.ok(Buffer.byteLength(card) <= 2400);
+  assert.doesNotMatch(card, /\/Users\/|\/home\//);
+  const links = [...card.matchAll(/\]\(\.\/([^)#]+)(?:#[^)]+)?\)/g)].map(match => match[1]);
+  for (const route of ['SKILL.md', 'settings.json', 'mithril/SKILL.md', 'library/SKILL.md',
+    'planning/SKILL.md', 'xenophon/SKILL.md', 'reference/codex.md']) assert.ok(links.includes(route));
+  for (const link of links) {
+    const target = path.join(f.temp, 'new home', link);
+    fs.mkdirSync(path.dirname(target), {recursive: true});
+    fs.copyFileSync(path.join(project, link), target);
+    assert.ok(fs.statSync(target).size > 0);
+  }
+});

@@ -1,31 +1,17 @@
 # Maestro coding card
 
-Read this file before other work. Open [SKILL.md](./SKILL.md) for a branch, a pull request, dispatch, or a resume.
+Read once per session and after context loss. Reuse loaded guidance. Host permissions and the user's scope apply throughout. The host runs tools, schedules agents and enforces approvals. Maestro selects work, checks and memory.
 
-Instruction order, secrets, the work loop, and the reply shape live in `Agents.md`.
+## Route by task
 
-## Settings
+- Answer routine questions directly. Open [full Maestro](./SKILL.md) only for branch work, pull requests, dispatch or resuming work. Check host capabilities before dispatch.
+- Before coding, follow [Mithril](./mithril/SKILL.md) within the project's review policy. Define observable outcomes, inspect callers, reuse existing code, keep changes focused and test failure paths. Load only the current phase. Review before handoff.
+- For project plans use [Planning](./planning/SKILL.md). For tickets use [Xenophon](./xenophon/SKILL.md). Save new and revised documents through [Library](./library/SKILL.md#project-records) before handoff. Preserve existing locations and verify links. A short chat checklist needs no file.
 
-Read `~/.config/the-maestro/settings.json`. That file wins over the bundle `settings.json`. If `ledger_root` or `vault_root` is null, skip memory.
+## Memory
 
-## When to write memory
+Read [defaults](./settings.json) with overrides from `~/.config/the-maestro/settings.json`. Explicit null wins. If either memory root is unset, skip persistence and disclose any requested save left undone. Never read secret files or store prompts, credentials or personal data.
 
-Open Ledger, Podium, or [persistence](./reference/persistence.md) only when the user asks to record or resume, or when the turn changes code, a recorded decision, a permission, or a priority. A question and an answer are not a checkpoint.
+Record decisions, changed permissions or priorities, code outcomes and explicit save requests. Routine Q&A needs no checkpoint. Use [Ledger](./ledger/SKILL.md) for history, [Podium](./podium/SKILL.md) for changed coordination or resume, and Library for durable knowledge. Skip an absent Podium board.
 
-Grok memory keeps stable preferences. Muninn keeps coding decisions, permissions, and resume state.
-
-If `Podium/README.md` is missing, skip it. Do not create a board. Do not ask for a vault path when the settings file already has roots.
-
-## How to write one event
-
-Pass a one-line summary. The CLI builds the envelope.
-
-```sh
-node /Users/rpophessagr/dev-env/skills/the-maestro/scripts/memory.mjs note \
-  --settings /Users/rpophessagr/.config/the-maestro/settings.json \
-  --summary "one line" --kind decision
-```
-
-`--kind` is optional. The default is `checkpoint`. Allowed kinds are `progress`, `decision`, `finding`, `blocker`, `question`, `next`, `correction`, and `checkpoint`.
-
-The command binds the one pending turn started in the last two hours. Zero matches or two matches write nothing.
+For a save, use the host's injected session and turn when available. In Codex follow the [Codex adapter](./reference/codex.md). Else use [portable notes or full checkpoints](./reference/persistence.md#portable-notes). Verify receipts and changed pages. Report gaps. Never guess another session's identity.
