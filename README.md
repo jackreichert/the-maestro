@@ -6,6 +6,8 @@ It also keeps a written memory outside the chat: decisions, what is in progress,
 
 You add this folder to a harness that loads skills. There is no account and no installer. Memory is Markdown plus a small Node CLI. The hooks are optional. You can also turn on [alerts](./reference/events.md) for selected pull requests, reminders, and finished commands.
 
+Start with the [coding card](./CODING.md). The [Codex adapter](./reference/codex.md) uses the current thread and explicit turns without hook registration. The host owns execution and permissions. Maestro supplies workflow and memory.
+
 ## Skills
 
 | Skill | Responsibility |
@@ -17,7 +19,7 @@ You add this folder to a harness that loads skills. There is no account and no i
 | [Xenophon](./xenophon/SKILL.md) | Local tickets and approved Jira publication |
 | [Podium](./podium/SKILL.md) | Priorities, status, pull requests, questions |
 | [Ledger](./ledger/SKILL.md) | Decisions, outcomes, topic recovery |
-| [Library](./library/SKILL.md) | Architecture, feature, plan, and runbook pages |
+| [Library](./library/SKILL.md) | Architecture, feature, ticket, plan, and runbook pages |
 | [Retro](./retro/SKILL.md) | On request. No schedule |
 
 ## Muninn
@@ -25,7 +27,7 @@ You add this folder to a harness that loads skills. There is no account and no i
 **Muninn** is Ledger, Library, and Podium. The name covers those three. It is not a fourth store. Commands, settings, and paths stay the same.
 
 - **[Ledger](./ledger/SKILL.md):** what happened and why.
-- **[Library](./library/SKILL.md):** architecture, feature, plan, and runbook pages.
+- **[Library](./library/SKILL.md):** architecture, feature, ticket, plan, and runbook pages.
 - **[Podium](./podium/SKILL.md):** what matters now and what happens next.
 
 Podium is the live board: priorities, active pull requests, open questions, blockers, next actions, and where to resume. Plans and handoffs link there. They do not keep a second status. Questions include context, options, a recommendation, and why. If no recommendation is sound, say which fact is missing and why it matters.

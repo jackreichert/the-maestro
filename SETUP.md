@@ -19,6 +19,10 @@ This runbook grants no installation permission. Never read secret files or migra
 - Check current target-harness skill documentation and discovery/symlink support. Keep frontmatter unchanged. This is not a packaged plugin; child skills are explicitly read, not independent slash commands.
 - Outside Claude Code, use the harness's supported skill registration and agent/model preferences. Do not copy Claude hooks, agent type names or terminal assumptions as if they were portable. Manual memory commands remain available. The optional Cursor section below starts a turn on prompt submit and flushes it before compaction. The Grok section also closes an empty turn on `Stop`. Do not invent a hook for a harness that is not documented.
 
+### Codex
+
+Point the active AGENTS.md at the absolute path to [CODING.md](./CODING.md) for session startup. Keep host permissions and local exceptions there. Let the card route tasks to child skills. Use the [Codex adapter](./reference/codex.md) for saves. No hook or separate model configuration is required. With isolated settings, run `node --test tests/adapters.test.mjs` before using live roots. Test a new thread and a retry before relying on continuity.
+
 ## 3. Optional Claude Code hooks
 
 Verify [current hook documentation](https://code.claude.com/docs/en/hooks.md) and installed version first. Do not register a guessed hook for a harness that is not documented here. The Cursor and Grok Code sections below are not copies of these Claude hooks.
